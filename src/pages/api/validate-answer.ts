@@ -2,8 +2,9 @@ import { GoogleGenerativeAI } from "@google/generative-ai";
 import { env } from "~/env.mjs";
 import { type NextApiRequest, type NextApiResponse } from "next";
 
-const genAI = new GoogleGenerativeAI(env.GOOGLE_GENERATIVE_AI_API_KEY);
-const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
+const model = env.GOOGLE_GENERATIVE_AI_API_KEY
+    ? new GoogleGenerativeAI(env.GOOGLE_GENERATIVE_AI_API_KEY).getGenerativeModel({ model: "gemini-2.5-flash" })
+    : null;
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
     if (req.method !== "POST") {
@@ -14,6 +15,16 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     if (!question || !answer) {
         return res.status(400).json({ message: "Missing question or answer" });
+    }
+
+    if (!model) {
+        const valid = answer.trim().split(/\s+/).length >= 2;
+        return res.status(200).json({
+            valid,
+            feedback: valid
+                ? "Offline check: your answer is complete enough to practice. Grammar is not automatically checked in free mode."
+                : "Try answering with at least two words. Grammar is not automatically checked in free mode.",
+        });
     }
 
     try {

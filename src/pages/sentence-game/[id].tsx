@@ -4,6 +4,7 @@ import { useRouter } from "next/router";
 import Link from "next/link";
 import { type languageFile } from "../api/languages";
 import { speak } from "~/utils/tts";
+import { recordPractice } from "~/utils/progress";
 
 // Web Speech API types
 interface SpeechRecognitionEvent {
@@ -158,6 +159,7 @@ function SentenceGame() {
                 }),
             });
             const data = (await res.json()) as { valid: boolean; reason: string; followUpQuestion?: string };
+            recordPractice(data.valid);
             setFeedback(data);
 
             if (data.valid && data.followUpQuestion) {
@@ -190,6 +192,7 @@ function SentenceGame() {
                 }),
             });
             const data = (await res.json()) as { valid: boolean; feedback: string };
+            recordPractice(data.valid);
             setAnswerFeedback(data);
             setGameState("result");
         } catch (e) {

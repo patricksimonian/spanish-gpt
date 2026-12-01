@@ -2,8 +2,9 @@ import { GoogleGenerativeAI } from "@google/generative-ai";
 import { env } from "~/env.mjs";
 import { type NextApiRequest, type NextApiResponse } from "next";
 
-const genAI = new GoogleGenerativeAI(env.GOOGLE_GENERATIVE_AI_API_KEY);
-const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+const model = env.GOOGLE_GENERATIVE_AI_API_KEY
+    ? new GoogleGenerativeAI(env.GOOGLE_GENERATIVE_AI_API_KEY).getGenerativeModel({ model: "gemini-1.5-flash" })
+    : null;
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
     if (req.method !== "POST") {
@@ -14,6 +15,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     if (!english || !spanish) {
         return res.status(400).json({ message: "Missing english or spanish term" });
+    }
+
+    if (!model) {
+        return res.status(200).json({ context: `“${spanish}” means “${english}.” Try making your own sentence with this word.` });
     }
 
     try {

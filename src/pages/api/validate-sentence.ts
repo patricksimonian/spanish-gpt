@@ -2,8 +2,9 @@ import { GoogleGenerativeAI } from "@google/generative-ai";
 import { env } from "~/env.mjs";
 import { type NextApiRequest, type NextApiResponse } from "next";
 
-const genAI = new GoogleGenerativeAI(env.GOOGLE_GENERATIVE_AI_API_KEY);
-const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
+const model = env.GOOGLE_GENERATIVE_AI_API_KEY
+    ? new GoogleGenerativeAI(env.GOOGLE_GENERATIVE_AI_API_KEY).getGenerativeModel({ model: "gemini-2.5-flash" })
+    : null;
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
     if (req.method !== "POST") {
@@ -14,6 +15,21 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     if (!targetWord || !userSentence) {
         return res.status(400).json({ message: "Missing targetWord or userSentence" });
+    }
+
+    if (!model) {
+        const normalize = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+        const includesTarget = normalize(userSentence).includes(normalize(targetWord));
+        const hasEnoughWords = userSentence.trim().split(/\s+/).length >= 3;
+        const valid = includesTarget && hasEnoughWords;
+
+        return res.status(200).json({
+            valid,
+            reason: valid
+                ? "Offline check: your sentence includes the target word and has at least three words. Grammar is not automatically checked in free mode."
+                : "Offline check: include the target word and write a sentence of at least three words. Grammar is not automatically checked in free mode.",
+            ...(valid ? { followUpQuestion: "¿Puedes decir un poco más sobre eso?" } : {}),
+        });
     }
 
     try {
