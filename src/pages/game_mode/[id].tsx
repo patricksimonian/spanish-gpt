@@ -6,6 +6,7 @@ import Link from "next/link";
 import { type languageFile } from "../api/languages";
 import { shuffle } from "~/utils/array";
 import Flashcard from "~/components/Flashcard";
+import { recordPractice } from "~/utils/progress";
 
 enum GameState {
   INIT = "INIT",
@@ -86,6 +87,7 @@ function GameModePage() {
         <Flashcard front={card[displayConfig.front as "spanish" | "english"]} back={card[displayConfig.back as "spanish" | "english"]} />
         <div className="flex items-center text-2xl justify-between mt-6">
           <button onClick={() => {
+            recordPractice(true)
             setCardsRight(cardsRight.concat(card))
             if (nextCard as number + 1 < cards.length) {
               setNextCard(nextCard as number + 1)
@@ -96,6 +98,7 @@ function GameModePage() {
             }
           }} className="px-4 border-sky-100 border-2 m-2 py-2 text-2xl rounded-md cursor-pointer text-green-400">Right</button>
           <button onClick={() => {
+            recordPractice(false)
             setCardsWrong(cardsWrong.concat(card))
             if (nextCard as number + 1 < cards.length) {
               setNextCard(nextCard as number + 1)
